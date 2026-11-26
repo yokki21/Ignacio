@@ -44,6 +44,7 @@ const RAW = [
   ['protveg', 'Proteína vegetal en polvo', 380, 78, 5, 7, ['wh'], [['cacito', 30]]],
   ['bebsoja', 'Bebida de soja', 39, 3.3, 2.5, 1.8, ['lq'], [['vaso', 250]]],
   ['lechesl', 'Leche sin lactosa semidesnatada', 46, 3.2, 4.7, 1.6, ['lq'], [['vaso', 250]]],
+  ['bebavena', 'Bebida de avena', 45, 0.8, 7, 1.4, ['lq'], [['vaso', 250]]],
   ['pansg', 'Pan sin gluten', 250, 4, 45, 5, ['cd', 'cm'], [['rebanada', 30]]],
   // Lácteos líquidos
   ['lechesemi', 'Leche semidesnatada', 46, 3.2, 4.7, 1.6, ['lq'], [['vaso', 250]]],
@@ -136,7 +137,7 @@ const TAGS = {
   avena: 'gluten', galletas: 'gluten huevo', cerveza: 'gluten', cerveza0: 'gluten', cereales: 'gluten',
   almendras: 'frutos_secos', nueces: 'frutos_secos', cacahuetes: 'cacahuete', crcacahuete: 'cacahuete',
   tofu: 'soja alt', sojatex: 'soja alt', edamame: 'soja', yogsoja: 'soja alt', bebsoja: 'soja alt', miel: 'miel',
-  seitan: 'gluten alt', protveg: 'alt', lechesl: 'lacteo alt', pansg: 'alt',
+  seitan: 'gluten alt', protveg: 'alt', bebavena: 'gluten alt', lechesl: 'lacteo alt', pansg: 'alt',
 };
 
 export const FOODS = RAW.map(([id, name, kcal, p, c, f, groups, units]) => ({

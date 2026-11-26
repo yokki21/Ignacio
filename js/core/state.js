@@ -1,6 +1,6 @@
 // Acceso a los datos y cálculos derivados que comparten todas las pantallas.
 import * as store from './store.js';
-import { DEFAULT_SETTINGS, DEFAULT_PROFILE, DEFAULT_GYM, mealLayout } from '../data/presets.js';
+import { DEFAULT_SETTINGS, DEFAULT_PROFILE, DEFAULT_GYM, mealLayout, defaultShake } from '../data/presets.js';
 import * as N from '../logic/nutrition.js';
 import * as T from '../logic/training.js';
 
@@ -40,7 +40,7 @@ export const today = () => N.iso();
 
 export function prefs() {
   const s = S.settings();
-  return { custom: S.foods(), dislikes: s.dislikes, allergens: s.allergens, diet: s.diet, shake: s.shake };
+  return { custom: S.foods(), dislikes: s.dislikes, allergens: s.allergens, diet: s.diet, shake: s.shake, shakeCfg: s.shake === false ? null : (s.shakeCfg || defaultShake(s.meals, s.diet, s.allergens)) };
 }
 // comidas del día con el reparto normalizado a 100 %
 export function meals() {

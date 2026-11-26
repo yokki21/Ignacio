@@ -1,6 +1,6 @@
 // Lógica de nutrición: gasto, objetivo adaptativo, macros, alimentos y generador de menús.
 import { FOODS, allowedFood } from '../data/foods.js';
-import { MEAL_TEMPLATES } from '../data/presets.js';
+import { MEAL_TEMPLATES, SHAKE_EXTRAS } from '../data/presets.js';
 
 export const KCAL_PER_KG = 7700;
 
@@ -309,20 +309,57 @@ export function slotTargetsOf(slot, targets) {
   return { kcal: targets.kcal * k, p: targets.p * k, c: targets.c * k, f: targets.f * k };
 }
 
+// Alimentos del batido configurado
+export function shakeItems(cfg, custom = []) {
+  const items = []; let idx = 0;
+  const add = (id, g) => { const f = findFood(id, custom); if (f && g > 0) items.push({ idx: idx++, foodId: id, name: f.name, g, role: 'S', group: id, ...macros(f, g) }); };
+  add(cfg.protein === 'protveg' ? 'protveg' : 'whey', (cfg.scoops || 1) * (cfg.scoopG || 30));
+  if (cfg.liquid && cfg.liquid !== 'agua') add(cfg.liquid, cfg.ml || 250);
+  for (const e of cfg.extras || []) add(e, SHAKE_EXTRAS[e] || 20);
+  return items;
+}
+export const shakeToday = (cfg, date, meals) => !!(cfg && cfg.days?.includes(dow(date)) && meals.some(m => m.id === cfg.slot));
+
 export function buildDayMenu(meals, targets, date, state = {}, opts = {}) {
   const avoid = new Set();
-  return meals.map(slot => {
+  const cfg = opts.shakeCfg;
+  // si el batido está configurado, el resto de comidas no lleva proteína en polvo y la merienda tipo batido pasa a tentempié
+  const gen = cfg ? { ...opts, shake: false } : opts;
+  const style = (m) => (cfg && m.style === 'batido' ? 'snack' : m.style);
+  let shakeMeal = null, restTargets = targets, rest = meals;
+  if (opts.shake !== false && shakeToday(cfg, date, meals)) {
+    const slot = meals.find(m => m.id === cfg.slot);
     const st = slotTargetsOf(slot, targets);
+    let items = shakeItems(cfg, opts.custom);
+    const sm = sumMacros(items);
+    // si en esa comida cabe más que el batido, se completa con algo ligero
+    if (st.kcal - sm.kcal > 150) {
+      const rem = { kcal: st.kcal - sm.kcal, p: Math.max(0, st.p - sm.p), c: Math.max(0, st.c - sm.c), f: Math.max(0, st.f - sm.f) };
+      const comp = buildMeal(rem, 'ligero', `${date}|${slot.id}|${state.seeds?.[slot.id] || 0}`, { ...gen, avoid });
+      items = [...items, ...comp.items.map(i => ({ ...i, idx: i.idx + 100 }))];
+    }
+    const tot = sumMacros(items);
+    const extra = items.filter(i => i.role !== 'S');
+    shakeMeal = { slot, targets: st, template: 'Tu batido de proteína' + (extra.length ? ' + ' + (mealTitle(extra, 'ligero') || 'algo ligero').toLowerCase() : ''), items, totals: tot, shake: true };
+    restTargets = { kcal: targets.kcal - tot.kcal, p: Math.max(0, targets.p - tot.p), c: Math.max(0, targets.c - tot.c), f: Math.max(0, targets.f - tot.f) };
+    const others = meals.filter(m => m.id !== slot.id);
+    const sumPct = others.reduce((a, m) => a + m.pct, 0) || 1;
+    rest = others.map(m => ({ ...m, pct: (m.pct * 100) / sumPct }));
+  }
+  const built = rest.map(slot => {
+    const st = slotTargetsOf(slot, restTargets);
     const seed = `${date}|${slot.id}|${state.seeds?.[slot.id] || 0}`;
-    const meal = buildMeal(st, slot.style, seed, { ...opts, swaps: state.swaps?.[slot.id], avoid });
+    const meal = buildMeal(st, style(slot), seed, { ...gen, swaps: state.swaps?.[slot.id], avoid });
     meal.items.filter(i => i.role === 'P' || i.role === 'C').forEach(i => avoid.add(i.foodId));
     return { slot, targets: st, ...meal, totals: sumMacros(meal.items) };
   });
+  return meals.map(m => (shakeMeal && m.id === shakeMeal.slot.id ? shakeMeal : built.find(b => b.slot.id === m.id)));
 }
 
 // Platos alternativos para una comida, ordenados por lo bien que cuadran con sus macros
-export function mealAlternatives(slot, targets, date, opts = {}, { n = 8, exclude = null } = {}) {
-  const st = slotTargetsOf(slot, targets);
+export function mealAlternatives(slot, targets, date, opts = {}, { n = 8, exclude = null, st: given = null } = {}) {
+  const st = given || slotTargetsOf(slot, targets);
+  if (opts.shakeCfg) { opts = { ...opts, shake: false }; if (slot.style === 'batido') slot = { ...slot, style: 'snack' }; }
   const seen = new Set(exclude ? [exclude] : []);
   const out = [];
   for (let seed = 0; seed < 80 && out.length < n * 2; seed++) {

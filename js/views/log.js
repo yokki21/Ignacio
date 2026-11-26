@@ -112,7 +112,7 @@ export function openAddFood(date, slotId, { view = 'search' } = {}) {
       const yest = getDay(N.addDays(date, -1)).entries.filter(e => e.slot === st.slot);
       return `<div class="searchbar"><input class="input" id="af-q" type="search" placeholder="Busca alimentos, marcas o recetas" value="${esc(st.q)}" autocomplete="off"></div>
         <div class="hscroll">
-          <button data-view="scan">▦ Código</button><button data-ai="photo">📷 Foto IA</button><button data-ai="describe">🎙️ Describir</button>
+          ${prefs().shakeCfg ? '<button data-shake>🥤 Mi batido</button>' : ''}<button data-view="scan">▦ Código</button><button data-ai="photo">📷 Foto IA</button><button data-ai="describe">🎙️ Describir</button>
           <button data-view="quick">⚡ Solo kcal</button><button data-view="create">✏️ Crear alimento</button><button data-copy ${yest.length ? '' : 'disabled'}>📋 Igual que ayer</button>
         </div><div id="af-res">${body}</div>`;
     },
@@ -172,6 +172,11 @@ export function openAddFood(date, slotId, { view = 'search' } = {}) {
     on(el, '[data-slot]', 'click', b => { st.slot = b.dataset.slot; draw(); });
     on(el, '[data-view]', 'click', b => { st.view = b.dataset.view; draw(); });
     on(el, '[data-ai]', 'click', b => { closeSheet(); setTimeout(() => (b.dataset.ai === 'photo' ? openPhotoAI : openDescribe)(date, st.slot), 260); });
+    on(el, '[data-shake]', 'click', () => {
+      const items = N.shakeItems(prefs().shakeCfg, S.foods());
+      saveDay(date, d => { items.forEach(i => d.entries.push({ id: uid(), t: Date.now(), slot: st.slot, foodId: i.foodId, name: i.name, g: i.g, kcal: i.kcal, p: i.p, c: i.c, f: i.f })); });
+      const t = N.sumMacros(items); toast(`🥤 Batido añadido: ${r0(t.kcal)} kcal · ${r0(t.p)} g prot.`); refreshFoot();
+    });
     on(el, '[data-copy]', 'click', () => {
       const yest = getDay(N.addDays(date, -1)).entries.filter(e => e.slot === st.slot);
       saveDay(date, d => { yest.forEach(e => d.entries.push({ ...e, id: uid(), t: Date.now(), fromMenu: false })); });

@@ -1,10 +1,10 @@
 // Onboarding paso a paso (estilo Cal AI) y edición posterior de cada bloque desde el perfil.
 import { S, N, store, defaultProfile, weightNow } from '../core/state.js';
-import { DEFAULT_SETTINGS, DEFAULT_GYM, mealLayout } from '../data/presets.js';
+import { DEFAULT_SETTINGS, DEFAULT_GYM, mealLayout, defaultShake } from '../data/presets.js';
 import { ALLERGENS, DIETS } from '../data/foods.js';
 import { INJURIES, splitsFor, recommendedSplit, SPLITS } from '../data/exercises.js';
 import { generateRoutines } from '../logic/routines.js';
-import { esc, sheet, toast, n0, r1, ring, fdate, confirmSheet } from '../core/ui.js';
+import { esc, sheet, toast, n0, r0, r1, ring, fdate, confirmSheet } from '../core/ui.js';
 import { rerender, on } from '../core/nav.js';
 
 const COMMON_DISLIKES = ['Brócoli', 'Coliflor', 'Pescado', 'Champiñones', 'Cebolla', 'Pimiento', 'Espinacas', 'Aguacate', 'Lentejas', 'Garbanzos', 'Atún', 'Queso', 'Tofu', 'Plátano'];
@@ -12,6 +12,13 @@ const SUPPS = ['Creatina', 'Proteína en polvo', 'Multivitamínico', 'Omega 3', 
 
 const get = (o, path) => path.split('.').reduce((a, k) => a?.[k], o);
 function set(o, path, v) { const ks = path.split('.'); const last = ks.pop(); ks.reduce((a, k) => (a[k] ??= {}), o)[last] = v; }
+
+// configuración del batido válida para las comidas actuales
+function fixShake(cfg, meals, settings) {
+  const c = { ...defaultShake(meals, settings.diet, settings.allergens || []), ...(cfg || {}) };
+  if (!meals.some(m => m.id === c.slot)) c.slot = defaultShake(meals).slot;
+  return c;
+}
 
 // ---------- piezas de formulario ----------
 function pick(q, path, options, { multi = false, num = false, big = false, col = false } = {}) {
@@ -50,6 +57,7 @@ function bindForm(el, q, redraw) {
     set(q, b.dataset.path, [...new Set([...(get(q, b.dataset.path) || []), ...vals])]);
     syncInputs(el, q); redraw();
   });
+  on(el, '[data-all]', 'click', b => { const cur = get(q, b.dataset.all) || []; set(q, b.dataset.all, cur.length === 7 ? [] : [0, 1, 2, 3, 4, 5, 6]); syncInputs(el, q); redraw(); });
   on(el, '[data-deltag]', 'click', b => { set(q, b.dataset.deltag, (get(q, b.dataset.deltag) || []).filter(x => x !== b.dataset.val)); syncInputs(el, q); redraw(); });
 }
 function syncInputs(el, q) {
@@ -94,7 +102,23 @@ const STEPS = [
   { id: 'dieta', g: 'comida', t: 'Tipo de alimentación', html: q => pick(q, 'settings.diet', DIETS.map(([v, l]) => [v, l, '', { omnivora: '🍗', pescetariana: '🐟', vegetariana: '🥚', vegana: '🌱' }[v]]), { big: true }) },
   { id: 'alergias', g: 'comida', t: '¿Alergias o intolerancias?', sub: 'Nunca aparecerán en tu menú y te avisaré si las registras.', html: q => pick(q, 'settings.allergens', ALLERGENS, { multi: true }) },
   { id: 'nogusta', g: 'comida', t: '¿Algo que no te guste?', sub: 'Puedes añadir lo que quieras.', html: q => pick(q, 'settings.dislikes', COMMON_DISLIKES.map(d => [d, d]), { multi: true }) + tags(q, 'settings.dislikes', 'dl-in', 'Otros, separados por comas', COMMON_DISLIKES) },
-  { id: 'batidos', g: 'comida', t: '¿Tomas batidos de proteína?', html: q => pick(q, 'settings.shake', [[true, 'Sí', '', '🥤'], [false, 'No', '', '🚫']], { big: true }) },
+  { id: 'batidos', g: 'comida', t: '¿Tomas batidos de proteína?', sub: 'Si lo tomas, entra fijo en tu menú y el resto de comidas se ajusta para que te cuadren las calorías.', html: q => {
+      let h = pick(q, 'settings.shake', [[true, 'Sí', '', '🥤'], [false, 'No', '', '🚫']], { big: true });
+      if (!q.settings.shake) return h;
+      const ms = mealLayout(q.settings.mealsN || 4, true);
+      const c = q.settings.shakeCfg = fixShake(q.settings.shakeCfg, ms, q.settings);
+      const t = N.sumMacros(N.shakeItems(c));
+      return h + `<label class="lbl">¿Qué días lo tomas?</label>${pick(q, 'settings.shakeCfg.days', [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']], { multi: true, num: true })}
+        <button type="button" class="linkbtn small" data-all="settings.shakeCfg.days">${c.days.length === 7 ? 'Quitar todos' : 'Todos los días'}</button>
+        <label class="lbl">¿En qué comida?</label>${pick(q, 'settings.shakeCfg.slot', ms.map(m => [m.id, m.name]))}
+        <label class="lbl">Proteína</label>${pick(q, 'settings.shakeCfg.protein', [['whey', 'Whey (suero de leche)'], ['protveg', 'Vegetal']])}
+        <label class="lbl">Cacitos</label>${pick(q, 'settings.shakeCfg.scoops', [[1, '1'], [1.5, '1,5'], [2, '2']], { num: true })}
+        ${num(q, 'settings.shakeCfg.scoopG', 'Gramos por cacito (mira el bote)', { suffix: 'g' })}
+        <label class="lbl">¿Con qué lo mezclas?</label>${pick(q, 'settings.shakeCfg.liquid', [['agua', 'Agua'], ['lechesemi', 'Leche semidesnatada'], ['lechedes', 'Leche desnatada'], ['lechesl', 'Leche sin lactosa'], ['bebsoja', 'Bebida de soja'], ['bebavena', 'Bebida de avena']])}
+        ${c.liquid !== 'agua' ? `<label class="lbl">Cantidad</label>${pick(q, 'settings.shakeCfg.ml', [[200, '200 ml'], [250, '250 ml'], [300, '300 ml'], [400, '400 ml']], { num: true })}` : ''}
+        <label class="lbl">¿Le añades algo?</label>${pick(q, 'settings.shakeCfg.extras', [['platano', 'Plátano'], ['avena', 'Copos de avena (30 g)'], ['crcacahuete', 'Crema de cacahuete (15 g)']], { multi: true })}
+        <p class="banner" style="margin-top:14px">🥤 Tu batido: ${r0(t.kcal)} kcal · ${r0(t.p)} g de proteína</p>`;
+    }, validate: q => (q.settings.shake && !q.settings.shakeCfg?.days?.length ? 'Elige al menos un día para el batido' : null) },
   { id: 'entrenas', g: 'gym', t: '¿Entrenas fuerza?', sub: 'Gimnasio o en casa.', html: q => pick(q, 'gym.trains', [[true, 'Sí', '', '🏋️'], [false, 'No, de momento no', '', '🙅']], { big: true }) },
   { id: 'dias', g: 'gym', show: q => q.gym.trains, t: '¿Cuántos días a la semana?', html: q => pick(q, 'gym.days', [1, 2, 3, 4, 5, 6].map(n => [n, String(n)]), { num: true }) + `<label class="lbl">Duración de cada sesión</label>` + pick(q, 'gym.sessionMin', [[30, '30 min'], [45, '45 min'], [60, '1 h'], [75, '1 h 15'], [90, '1 h 30']], { num: true }) },
   { id: 'donde', g: 'gym', show: q => q.gym.trains, t: '¿Dónde entrenas?', html: q => pick(q, 'gym.equipment', [['gym', 'Gimnasio', 'Máquinas, barras y mancuernas', '🏢'], ['casa_manc', 'En casa con mancuernas', '', '🏠'], ['corporal', 'Solo con mi peso', '', '🤸']], { big: true }) + (q.gym.equipment !== 'gym' ? `<label class="lbl">¿Tienes barra de dominadas?</label>${pick(q, 'gym.pullupBar', [[true, 'Sí'], [false, 'No']])}` : '') },
@@ -127,6 +151,7 @@ export async function applyQ(q, { onboarding = false, changed = [] } = {}) {
     else if (prevMeals.length === layout.length) meals = prevMeals.map((m, i) => ({ ...m, style: layout[i].style }));
   }
   const prevSettings = store.get('settings', {});
+  if (s.shake) s.shakeCfg = fixShake(s.shakeCfg, meals, s);
   const settings = { ...prevSettings, ...s, meals, supplements: (q.suppNames || []).map(name => ({ id: N.norm(name).replace(/[^a-z0-9]+/g, '-'), name })) };
   delete settings.mealsN;
   store.set('settings', settings);

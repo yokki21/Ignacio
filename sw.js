@@ -1,5 +1,5 @@
 // Service worker: funciona sin conexión y muestra los recordatorios push. Sube VERSION al publicar cambios.
-const VERSION = 'ignacio-v5-1';
+const VERSION = 'ignacio-v5-2';
 const FILES = [
   './', './index.html', './css/app.css', './manifest.webmanifest', './firebase-config.js',
   './js/main.js', './js/core/store.js', './js/core/sync.js', './js/core/ui.js', './js/core/nav.js', './js/core/state.js',

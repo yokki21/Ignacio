@@ -113,11 +113,11 @@ export function mealCard(m, day, { compact = false } = {}) {
   return `<section class="card meal ${eaten ? 'eaten' : ''}">
     <div class="meal-head"><b>${esc(m.slot.name)}</b><span class="pill ${eaten ? 'g' : ''}">${eaten ? '✓ ' : ''}${r0(m.totals.kcal)} kcal</span></div>
     <div class="ttl">${esc(m.template)}</div>
-    ${m.items.length ? `<ul class="items">${m.items.map(it => `<li><span><b>${fmtQty(it)}</b> ${esc(it.name)}</span>${compact ? '' : `<button class="swap" data-swap="${m.slot.id}|${it.idx}" aria-label="Cambiar ${esc(it.name)}">⇄</button>`}</li>`).join('')}</ul>` : '<p class="small warn">No hay alimentos compatibles con tus preferencias para este plato. Cambia el plato o revisa tus alergias.</p>'}
+    ${m.items.length ? `<ul class="items">${m.items.map(it => `<li><span><b>${fmtQty(it)}</b> ${esc(it.name)}</span>${compact || it.role === 'S' ? '' : `<button class="swap" data-swap="${m.slot.id}|${it.idx}" aria-label="Cambiar ${esc(it.name)}">⇄</button>`}</li>`).join('')}</ul>` : '<p class="small warn">No hay alimentos compatibles con tus preferencias para este plato. Cambia el plato o revisa tus alergias.</p>'}
     <div class="mini-macros" style="margin-bottom:10px"><i class="p">P ${r0(m.totals.p)}</i><i class="c">H ${r0(m.totals.c)}</i><i class="f">G ${r0(m.totals.f)}</i>${logged.kcal && !eaten ? `<span class="ok">· registrado ${r0(logged.kcal)} kcal</span>` : ''}</div>
     ${compact ? '' : `<div class="row gap">
       ${eaten ? `<button class="btn sm soft grow" data-undo="${m.slot.id}">Deshacer</button>` : `<button class="btn sm primary grow" data-eat="${m.slot.id}" ${m.items.length ? '' : 'disabled'}>✓ Lo he comido</button>`}
-      <button class="btn sm soft" data-reroll="${m.slot.id}" ${eaten ? 'disabled' : ''}>Cambiar plato</button></div>`}
+      ${m.shake ? '<a class="btn sm soft" href="#/perfil" title="Se cambia en Perfil → Alimentación">🥤 Tu batido</a>' : `<button class="btn sm soft" data-reroll="${m.slot.id}" ${eaten ? 'disabled' : ''}>Cambiar plato</button>`}</div>`}
   </section>`;
 }
 
@@ -136,7 +136,7 @@ export function bindMenu(root, d, menu) {
   });
   on(root, '[data-reroll]', 'click', b => {
     const m = menu.find(x => x.slot.id === b.dataset.reroll);
-    const alts = N.mealAlternatives(m.slot, targetsFor(d), d, prefs(), { exclude: N.mealKey(m) });
+    const alts = N.mealAlternatives(m.slot, targetsFor(d), d, prefs(), { exclude: N.mealKey(m), st: m.targets });
     const t = m.targets;
     sheet(`<div class="sheet-head"><h3>Cambiar ${esc(m.slot.name.toLowerCase())}</h3><button class="icon-btn" data-close>✕</button></div>
       <p class="muted small">Objetivo de esta comida: <b>${r0(t.kcal)} kcal</b> · P ${r0(t.p)} · H ${r0(t.c)} · G ${r0(t.f)} g</p>

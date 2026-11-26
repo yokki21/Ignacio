@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   waterGoal: 2500, glass: 250, stepGoal: 8000,
   supplements: [],
   dislikes: [], allergens: [], diet: 'omnivora', shake: true,
+  shakeCfg: null, // { days, slot, protein, scoops, scoopG, liquid, ml, extras }
   meals: null, // se genera con mealLayout()
   targetRir: 2,
 };
@@ -65,3 +66,12 @@ export const MEAL_TEMPLATES = {
     { name: 'Tostada con fiambre', parts: [{ r: 'P', g: 'pd' }, { r: 'C', g: 'cd' }] },
   ],
 };
+
+// Batido de proteína por defecto según las comidas del día
+export function defaultShake(meals, diet = 'omnivora', allergens = []) {
+  const ids = meals.map(m => m.id);
+  const slot = ['mer', 'mm', 'rec', 'des'].find(x => ids.includes(x)) || ids[0];
+  const veg = diet === 'vegana' || allergens.includes('lactosa');
+  return { days: [0, 1, 2, 3, 4, 5, 6], slot, protein: veg ? 'protveg' : 'whey', scoops: 1, scoopG: 30, liquid: 'agua', ml: 300, extras: [] };
+}
+export const SHAKE_EXTRAS = { platano: 120, avena: 30, crcacahuete: 15 };
