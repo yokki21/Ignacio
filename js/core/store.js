@@ -1,5 +1,5 @@
 // Almacén clave-valor local (localStorage) con marca de tiempo por clave, para sincronizar con Firestore.
-const PREFIX = 'ignacio:';
+const PREFIX = 'ign4:';
 const mem = new Map();
 const listeners = new Set();
 let pushHook = null; // la pone sync.js
@@ -65,7 +65,7 @@ export function setPushHook(fn) { pushHook = fn; }
 export function exportAll() {
   const out = {};
   for (const [k, r] of mem) out[k] = r;
-  return { app: 'ignacio', version: 1, exported: new Date().toISOString(), data: out };
+  return { app: 'ignacio', version: 4, exported: new Date().toISOString(), data: out };
 }
 
 export function importAll(obj) {
@@ -81,7 +81,7 @@ export function importAll(obj) {
 // ---- Fotos (solo en el dispositivo, IndexedDB) ----
 function idb() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('ignacio-fotos', 1);
+    const r = indexedDB.open('ign4-fotos', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'id' });
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);

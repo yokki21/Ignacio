@@ -5,8 +5,9 @@ export const r1 = (n) => (Math.round((n || 0) * 10) / 10).toLocaleString('es-ES'
 export const n0 = (n) => r0(n).toLocaleString('es-ES');
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+export const DIAS_CORTOS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+export const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 export function fdate(s, withDay = true) {
   const d = new Date(s.length === 10 ? s + 'T12:00:00' : s);
   return `${withDay ? DIAS[d.getDay()] + ' ' : ''}${d.getDate()} ${MESES[d.getMonth()]}`;
@@ -49,7 +50,7 @@ export function toast(msg, ms = 2500) {
 export function confirmSheet(text, okLabel = 'Aceptar') {
   return new Promise(res => {
     let done = false;
-    sheet(`<h3>${esc(text)}</h3><div class="row gap end"><button class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="cf-ok">${esc(okLabel)}</button></div>`, {
+    sheet(`<h3 style="margin:6px 0 18px">${esc(text)}</h3><div class="row gap"><button class="btn ghost grow" data-close>Cancelar</button><button class="btn primary grow" id="cf-ok">${esc(okLabel)}</button></div>`, {
       onMount: (el, close) => el.querySelector('#cf-ok').addEventListener('click', () => { done = true; close(); res(true); }),
       onClose: () => { if (!done) res(false); },
     });
@@ -57,22 +58,23 @@ export function confirmSheet(text, okLabel = 'Aceptar') {
 }
 
 // ---- gráficos ----
-export function ring(value, max, { size = 132, stroke = 12, color = 'var(--accent)', label = '', sub = '' } = {}) {
+export function ring(value, max, { size = 132, stroke = 12, color = 'var(--accent)', label = '', sub = '', inner = '' } = {}) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const pct = max > 0 ? Math.min(1, value / max) : 0;
-  const over = value > max;
-  return `<svg class="ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+  const over = max > 0 && value > max * 1.05;
+  return `<svg class="ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${over ? 'var(--warn)' : color}" stroke-width="${stroke}" stroke-linecap="round"
-      stroke-dasharray="${c * pct} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
-    <text x="50%" y="47%" text-anchor="middle" class="ring-num">${esc(label)}</text>
-    <text x="50%" y="63%" text-anchor="middle" class="ring-sub">${esc(sub)}</text></svg>`;
+      stroke-dasharray="${c * pct} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})" style="transition:stroke-dasharray .4s"/>
+    ${inner ? `<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${size * 0.32}">${inner}</text>` : ''}
+    ${label ? `<text x="50%" y="${sub ? '46%' : '50%'}" text-anchor="middle" dominant-baseline="central" class="rn">${esc(label)}</text>` : ''}
+    ${sub ? `<text x="50%" y="64%" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(sub)}</text>` : ''}</svg>`;
 }
 
-export function bar(label, value, max, color) {
+export function bar(label, value, max, color = 'var(--accent)', unit = 'g') {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  return `<div class="mbar"><div class="mbar-top"><span>${esc(label)}</span><span><b>${r0(value)}</b> / ${r0(max)} g</span></div>
-    <div class="mbar-track"><div class="mbar-fill" style="width:${pct}%;background:${value > max * 1.08 ? 'var(--warn)' : color}"></div></div></div>`;
+  return `<div class="mbar"><div class="mbar-top"><span>${esc(label)}</span><span><b>${r0(value)}</b> / ${r0(max)} ${unit}</span></div>
+    <div class="track"><div style="width:${pct}%;background:${max && value > max * 1.08 ? 'var(--warn)' : color}"></div></div></div>`;
 }
 
 // Gráfico de líneas. series: [{ points: [{x: 'YYYY-MM-DD', y}], color, dots, width }]
@@ -129,4 +131,48 @@ export function beep() {
     o.start(); o.stop(actx.currentTime + 0.6);
   } catch { /* sin audio */ }
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+
+// Pregunta con opciones; devuelve el valor elegido o null
+export function choose(title, options, { sub = '' } = {}) {
+  return new Promise(res => {
+    let done = false;
+    sheet(`<div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn" data-close>✕</button></div>${sub ? `<p class="muted small">${esc(sub)}</p>` : ''}
+      <div class="menu">${options.map(([v, l, cls]) => `<button data-v="${esc(v)}" class="${cls || ''}">${l}</button>`).join('')}</div>`, {
+      onMount: (el, close) => el.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { done = true; close(); res(b.dataset.v); })),
+      onClose: () => { if (!done) res(null); },
+    });
+  });
+}
+// Pide un texto
+export function ask(title, value = '', { placeholder = '', type = 'text' } = {}) {
+  return new Promise(res => {
+    let done = false;
+    sheet(`<div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn" data-close>✕</button></div>
+      <input class="input" id="ask-in" type="${type}" value="${esc(value)}" placeholder="${esc(placeholder)}">
+      <button class="btn primary block" id="ask-ok">Aceptar</button>`, {
+      onMount: (el, close) => {
+        const i = el.querySelector('#ask-in'); setTimeout(() => i.focus(), 250);
+        const ok = () => { done = true; close(); res(i.value); };
+        el.querySelector('#ask-ok').addEventListener('click', ok);
+        i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+      },
+      onClose: () => { if (!done) res(null); },
+    });
+  });
+}
+// Miniatura cuadrada pequeña (para guardar junto a la comida)
+export function thumbFrom(dataUrl, size = 160) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const k = Math.max(size / img.width, size / img.height);
+      const w = img.width * k, h = img.height * k;
+      c.getContext('2d').drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      res(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => res(null);
+    img.src = dataUrl;
+  });
 }

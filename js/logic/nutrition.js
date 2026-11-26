@@ -1,6 +1,6 @@
 // Lógica de nutrición: gasto, objetivo adaptativo, macros, alimentos y generador de menús.
-import { FOODS, allowedFood } from './data/foods.js';
-import { MEAL_TEMPLATES } from './data/presets.js';
+import { FOODS, allowedFood } from '../data/foods.js';
+import { MEAL_TEMPLATES } from '../data/presets.js';
 
 export const KCAL_PER_KG = 7700;
 
@@ -336,7 +336,7 @@ export function mealAlternatives(slot, targets, date, opts = {}, { n = 8, exclud
   }
   const sorted = out.sort((a, b) => a.err - b.err);
   const good = sorted.filter(a => a.err < 0.3);
-  return (good.length >= 3 ? good : sorted).slice(0, n);
+  return (good.length ? good : sorted.slice(0, 3)).slice(0, n);
 }
 export const mealKey = (meal) => meal.items.map(i => i.foodId).sort().join(',');
 

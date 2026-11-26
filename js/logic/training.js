@@ -1,5 +1,5 @@
 // Lógica de gimnasio: ejercicios, historial, sobrecarga progresiva, récords e importación de Hevy.
-import { EXERCISES } from './data/exercises.js';
+import { EXERCISES } from '../data/exercises.js';
 import { norm } from './nutrition.js';
 
 export function allExercises(custom = []) { return [...EXERCISES, ...custom]; }
@@ -187,4 +187,102 @@ export function hevyRowsToWorkouts(rows, map) {
     });
   }
   return [...byKey.values()].filter(w => w.exercises.length);
+}
+
+// ---------- Récords y estadísticas (estilo Hevy) ----------
+export const setVolume = (s) => (s.w || 0) * (s.r || 0);
+
+// Récords de un ejercicio: mayor peso, mejor 1RM estimado, mejor serie (volumen), mejor sesión y récords por repeticiones
+export function fullRecords(exId, workouts) {
+  const hist = exerciseHistory(exId, workouts);
+  const rec = { heaviest: null, e1rm: null, bestSet: null, bestSession: null, byReps: {} };
+  for (const h of hist) {
+    let vol = 0;
+    for (const s of h.sets) {
+      vol += setVolume(s);
+      if (!rec.heaviest || s.w > rec.heaviest.w) rec.heaviest = { w: s.w, r: s.r, date: h.date };
+      const e = e1rm(s.w, s.r);
+      if (!rec.e1rm || e > rec.e1rm.v) rec.e1rm = { v: e, w: s.w, r: s.r, date: h.date };
+      if (!rec.bestSet || setVolume(s) > rec.bestSet.v) rec.bestSet = { v: setVolume(s), w: s.w, r: s.r, date: h.date };
+      if (s.r > 0 && s.r <= 15 && (!rec.byReps[s.r] || s.w > rec.byReps[s.r].w)) rec.byReps[s.r] = { w: s.w, date: h.date };
+    }
+    if (!rec.bestSession || vol > rec.bestSession.v) rec.bestSession = { v: vol, date: h.date };
+  }
+  return rec;
+}
+
+// Récords conseguidos en un entreno frente a los anteriores
+export function workoutPRs(workout, previous) {
+  const out = [];
+  for (const e of workout.exercises) {
+    const sets = working(e.sets);
+    if (!sets.length) continue;
+    const before = fullRecords(e.ex, previous);
+    if (!before.heaviest) continue; // primera vez: no cuenta como récord
+    const heavy = Math.max(...sets.map(s => s.w));
+    const best1 = Math.max(...sets.map(s => e1rm(s.w, s.r)));
+    const bestSet = Math.max(...sets.map(setVolume));
+    const kinds = [];
+    if (heavy > before.heaviest.w) kinds.push({ k: 'peso', label: 'Mayor peso', v: heavy });
+    if (best1 > before.e1rm.v + 0.01) kinds.push({ k: '1rm', label: 'Mejor 1RM', v: best1 });
+    if (bestSet > before.bestSet.v) kinds.push({ k: 'serie', label: 'Mejor serie', v: bestSet });
+    if (kinds.length) out.push({ ex: e.ex, kinds });
+  }
+  return out;
+}
+
+export function workoutStats(w) {
+  let sets = 0, vol = 0;
+  for (const e of w.exercises) for (const s of working(e.sets)) { sets++; vol += setVolume(s); }
+  return { sets, vol, ex: w.exercises.length };
+}
+
+// Inicio de semana (lunes) de una fecha ISO
+export function weekStart(iso) {
+  const d = new Date(iso.slice(0, 10) + 'T12:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+// ---------- Calculadora de discos ----------
+export const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+// Devuelve los discos por lado para llegar al peso total con la barra dada
+export function plates(total, bar = 20, available = DEFAULT_PLATES) {
+  let side = (total - bar) / 2;
+  if (side < 0) return { ok: false, perSide: [], rest: side * 2 };
+  const out = [];
+  for (const p of [...available].sort((a, b) => b - a)) {
+    while (side >= p - 1e-9) { out.push(p); side -= p; }
+  }
+  return { ok: Math.abs(side) < 1e-6, perSide: out, rest: Math.round(side * 2 * 100) / 100 };
+}
+
+// ---------- Series de calentamiento ----------
+// Para el primer peso de trabajo propone series de aproximación (redondeadas a 2,5 kg; con barra nunca menos de la barra)
+export function warmupSets(workWeight, ex, bar = 20) {
+  if (!workWeight || workWeight <= 0) return [];
+  const barbell = ex?.eq === 'barra';
+  const round = (w) => Math.max(barbell ? bar : 0, Math.round(w / 2.5) * 2.5);
+  const scheme = ex?.kind === 'c' ? [[0.5, 8], [0.7, 5], [0.85, 2]] : [[0.5, 10], [0.75, 5]];
+  const out = [];
+  if (barbell && workWeight > bar * 1.5) out.push({ w: bar, r: 10 });
+  for (const [k, r] of scheme) {
+    const w = round(workWeight * k);
+    if (w < workWeight && !out.some(s => s.w === w)) out.push({ w, r });
+  }
+  return out;
+}
+
+// ---------- Cardio y deportes (MET del Compendium of Physical Activities) ----------
+export const CARDIO = [
+  ['futbol', 'Fútbol', 7.0, '⚽'], ['padel', 'Pádel', 6.0, '🎾'], ['tenis', 'Tenis', 7.3, '🎾'], ['baloncesto', 'Baloncesto', 6.5, '🏀'],
+  ['correr', 'Correr', 9.0, '🏃'], ['caminar', 'Caminar', 3.5, '🚶'], ['cinta', 'Cinta inclinada', 6.0, '🚶'], ['bici', 'Bicicleta', 7.0, '🚴'],
+  ['eliptica', 'Elíptica', 5.0, '🏃'], ['remo', 'Remo (máquina)', 7.0, '🚣'], ['natacion', 'Natación', 6.0, '🏊'], ['hiit', 'HIIT', 8.0, '🔥'],
+  ['senderismo', 'Senderismo', 6.0, '🥾'], ['comba', 'Comba', 11.0, '🪢'], ['otro', 'Otro', 5.0, '💪'],
+].map(([id, name, met, icon]) => ({ id, name, met, icon }));
+const INTENSITY = { suave: 0.8, media: 1, intensa: 1.25 };
+// kcal = MET × kg × horas (ajustado por intensidad)
+export function cardioKcal(activityId, minutes, weightKg, intensity = 'media') {
+  const a = CARDIO.find(x => x.id === activityId) || CARDIO[CARDIO.length - 1];
+  return Math.round(a.met * (INTENSITY[intensity] || 1) * weightKg * (minutes / 60));
 }

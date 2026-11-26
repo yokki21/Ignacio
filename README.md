@@ -1,58 +1,51 @@
-# Ignacio · nutrición y gimnasio
+# Ignacio · nutrición y entrenamiento en una sola app
 
-Web instalable (PWA): menú diario con intercambios, contador de calorías con objetivo adaptativo, rutinas con progresión automática y seguimiento de hábitos. HTML, CSS y JavaScript sin dependencias ni compilación.
+Web instalable (PWA) que une lo mejor de Cal AI, MyFitnessPal, Hevy y Diet SN 360:
 
-## Qué hace
+- **Registro con IA (Cal AI):** foto del plato o descripción por voz/texto → alimentos, gramos, kcal y macros editables, con raciones y corrección por texto.
+- **Registro clásico (MyFitnessPal):** base de alimentos genéricos, productos de marca de Open Food Facts (España), código de barras, recetas y comidas guardadas, añadido rápido, «igual que ayer», agua, pasos e importación del CSV de MyFitnessPal.
+- **Entreno (Hevy):** rutinas, entreno en curso con anterior/kg/reps/RIR, tipos de serie, descanso por ejercicio, barra flotante, récords, historial, fichas de ejercicio con gráficas, estadísticas, calculadora de discos, series de calentamiento, cardio y deportes con kcal, programa con progresión automática e importación del CSV de Hevy.
+- **Plan (Diet SN 360):** menú semanal automático según calorías, dieta, alergias y gustos, con cambio de plato o de alimento por equivalentes, lista de la compra y recordatorios.
+- **Extra:** objetivo de calorías que se recalcula cada semana con tu peso real, peso objetivo con fecha estimada, informe semanal, medidas y fotos de progreso. Modo claro/oscuro automático.
 
-- **Cuestionario inicial**: persona, actividad, objetivo, alimentación (comidas al día, dieta, alergias, alimentos que no gustan, batidos), entrenamiento (días, lugar, material, experiencia, lesiones, ejercicios a evitar) y hábitos. Todo lo opcional se puede completar después en Ajustes → Tu perfil, y al guardar se recalcula todo.
-- **Objetivo adaptativo (tipo MacroFactor)**: parte de una estimación y cada semana recalcula el mantenimiento real con tus pesajes y lo que registras.
-- **Menú del día** que respeta dieta, alergias y gustos, cuadra con tus macros y no repite el alimento principal. «Cambiar plato» muestra una lista de platos con macros parecidos; ⇄ cambia un alimento por otro equivalente.
-- **Añadir comida** en una sola pantalla: buscador con «+» para añadir en un toque, cantidad con atajos, escáner, solo calorías, crear alimento, «igual que ayer» y varias cosas seguidas.
-- **Rutinas generadas** según días, material, experiencia, objetivo y lesiones (cuerpo completo, torso/pierna, empuje/tirón/pierna o por grupos musculares), sesión con temporizador, progresión por RIR, récords e importación de Hevy.
-- **Progreso**: tendencia de peso, revisión semanal, informe, medidas y fotos.
+Datos: en el móvil y, si entras con Google, sincronizados en Firebase (proyecto `ignacio-468ad`).
 
-## 1. Crear el proyecto de Firebase (para la cuenta de Google)
+## 1. Publicar (GitHub Pages)
 
-1. Entra en https://console.firebase.google.com → **Añadir proyecto** → nombre `ignacio` (Analytics puedes desactivarlo).
-2. **Compilación → Authentication → Comenzar → Google → Habilitar** y guarda.
-3. **Authentication → Configuración → Dominios autorizados → Añadir dominio**: `yokki21.github.io`.
-4. **Compilación → Firestore Database → Crear base de datos** → ubicación `eur3 (europe-west)` → modo producción.
-5. En **Firestore → Reglas**, pega esto y publica:
+En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**. La app queda en `https://yokki21.github.io/Ignacio/`. En el móvil, ábrela con Chrome y **Añadir a pantalla de inicio**.
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+Al publicar cambios, sube `VERSION` en `sw.js` para que el móvil coja la versión nueva.
 
-6. **Configuración del proyecto (⚙️) → Tus apps → Web (</>)** → registra la app (sin Hosting). Copia el objeto `firebaseConfig` y pégalo en `firebase-config.js`.
+## 2. Servidor de IA y avisos (Cloudflare, gratis)
 
-Con el plan gratuito (Spark) sobra: los datos son pequeños. Las fotos no se suben porque Firebase Storage exige ahora el plan de pago.
+Lo necesita la foto con IA, la descripción por voz y los recordatorios con la app cerrada. Sin él, todo lo demás funciona.
 
-## 2. Publicar en GitHub Pages
+**a) Clave de Gemini**
+1. Entra en https://aistudio.google.com con tu cuenta de Google.
+2. **Get API key → Create API key** y cópiala.
 
-```bash
-cd ignacio
-git init && git add . && git commit -m "Ignacio v1"
-git branch -M main
-git remote add origin https://github.com/yokki21/Ignacio.git
-git push -u origin main
-```
+**b) Worker en Cloudflare**
+1. Crea una cuenta gratuita en https://dash.cloudflare.com.
+2. **Workers & Pages → Create → Create Worker** → nombre `ignacio-ai` → **Deploy**.
+3. **Edit code** → borra lo que haya, pega el contenido de `worker/worker.js` → **Deploy**.
+4. **Storage & Databases → KV → Create** → nombre `ignacio`.
+5. En el worker: **Settings → Bindings → Add → KV namespace** → nombre de variable `IGN` → elige `ignacio`.
+6. **Settings → Variables and Secrets → Add**:
+   - `APP_TOKEN` (tipo *Secret*): inventa una contraseña larga. La pondrás en la app.
+   - `GEMINI_API_KEY` (tipo *Secret*): la clave del paso a.
+7. **Settings → Triggers → Cron Triggers → Add** → `*/5 * * * *`.
+8. Copia la dirección del worker (algo como `https://ignacio-ai.tu-usuario.workers.dev`).
 
-En GitHub: **Settings → Pages → Deploy from a branch → main / (root)**. Quedará en `https://yokki21.github.io/Ignacio/`.
+**c) En la app**
+- **Perfil → Inteligencia artificial**: pega la dirección y la contraseña → *Guardar y probar*.
+- **Perfil → Recordatorios**: actívalos → *Guardar y sincronizar*.
 
-En el móvil, abre la URL en Chrome → menú → **Añadir a pantalla de inicio**.
+El servidor limita los análisis a 150 al día (variable opcional `DAILY_LIMIT`) para no salir nunca de la cuota gratuita. Ten en cuenta que, en el nivel gratuito de la API de Gemini, Google puede usar lo que envías para mejorar sus productos.
 
-Cuando cambies algo, sube `VERSION` en `sw.js` para que el móvil coja la versión nueva.
+## 3. Importar tu historial
 
-## 3. Importar Hevy
-
-En Hevy: **Perfil → Ajustes → Exportar e importar datos → Exportar entrenos** (CSV). En Ignacio: **Gym → Importar de Hevy**. Los ejercicios que no reconozca te deja emparejarlos con la biblioteca o crearlos.
+- **Hevy:** en Hevy, *Perfil → Ajustes → Exportar e importar datos → Exportar entrenos*. En Ignacio, *Perfil → Importar datos → Historial de Hevy*.
+- **MyFitnessPal:** en la web de MyFitnessPal, *Ajustes → Exportar datos* (llega por correo un ZIP). Descomprímelo y elige los CSV de nutrición, mediciones y ejercicio en *Perfil → Importar datos → Historial de MyFitnessPal*. MyFitnessPal solo exporta totales por comida, no cada alimento.
 
 ## Probar en local
 
@@ -63,16 +56,11 @@ python3 -m http.server 8000   # y abre http://localhost:8000
 ## Estructura
 
 ```
-index.html, css/styles.css, manifest.webmanifest, sw.js, firebase-config.js
-js/app.js          arranque, Hoy y Diario
-js/v-food.js       buscador, escáner, alimentos propios y recetas
-js/v-gym.js        rutinas, sesión, historial, Hevy
-js/v-progreso.js   peso, revisión semanal, medidas, fotos, informe
-js/v-ajustes.js    perfil, objetivo, tipos de día, datos
-js/nutrition.js    cálculos de energía, ajuste adaptativo y generador de menús
-js/gym.js          progresión, récords, CSV de Hevy
-js/store.js        datos locales · js/sync.js  Firebase
-js/data/           alimentos, ejercicios/rutinas y valores iniciales
+index.html · css/app.css · sw.js · manifest.webmanifest · firebase-config.js
+js/main.js                 arranque, navegación y botón +
+js/core/                   datos (store, state), sincronización, interfaz
+js/data/                   alimentos, ejercicios y valores iniciales
+js/logic/                  nutrición y menús, entreno, rutinas, IA, importadores, recordatorios
+js/views/                  hoy, comida, registro, entreno, progreso, perfil, onboarding
+worker/worker.js           servidor de Cloudflare (Gemini + avisos push)
 ```
-
-Valores nutricionales aproximados (BEDCA/USDA). Para productos de marca, mejor escanear o crearlos con la etiqueta.

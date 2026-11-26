@@ -1,6 +1,6 @@
 // Cuenta de Google (Firebase Auth) + sincronización con Firestore.
-// Estructura: users/{uid}/kv/{clave} = { v: JSON (texto), t: marca de tiempo, d?: borrado }
-import { FIREBASE_CONFIG } from '../firebase-config.js';
+// Estructura: users/{uid}/kv4/{clave} = { v: JSON (texto), t: marca de tiempo, d?: borrado }
+import { FIREBASE_CONFIG } from '../../firebase-config.js';
 import * as store from './store.js';
 
 const V = '10.12.2';
@@ -56,7 +56,7 @@ export async function login() {
 }
 export async function logout() { if (auth) await fb.authM.signOut(auth); }
 
-function col() { return fb.fs.collection(db, 'users', user.uid, 'kv'); }
+function col() { return fb.fs.collection(db, 'users', user.uid, 'kv4'); }
 
 async function pull() {
   const snap = await fb.fs.getDocs(col());
@@ -100,7 +100,7 @@ async function flush() {
     for (let i = 0; i < entries.length; i += 400) {
       const batch = fb.fs.writeBatch(db);
       for (const [k, rec] of entries.slice(i, i + 400)) {
-        batch.set(fb.fs.doc(db, 'users', user.uid, 'kv', k), rec.d ? { d: 1, t: rec.t, v: 'null' } : { v: JSON.stringify(rec.v), t: rec.t });
+        batch.set(fb.fs.doc(db, 'users', user.uid, 'kv4', k), rec.d ? { d: 1, t: rec.t, v: 'null' } : { v: JSON.stringify(rec.v), t: rec.t });
       }
       await batch.commit();
     }

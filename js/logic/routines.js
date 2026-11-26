@@ -1,5 +1,5 @@
 // Generador de rutinas a partir del cuestionario de gimnasio.
-import { EXERCISES, SESSION_TEMPLATES, SPLITS, recommendedSplit } from './data/exercises.js';
+import { EXERCISES, SESSION_TEMPLATES, SPLITS, recommendedSplit } from '../data/exercises.js';
 import { norm } from './nutrition.js';
 
 const EQUIP = {

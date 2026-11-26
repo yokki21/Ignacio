@@ -1,0 +1,16 @@
+# Solo si prefieres desplegar con la línea de comandos (npx wrangler deploy).
+name = "ignacio-ai"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+MODEL = "gemini-2.5-flash"
+ALLOWED_ORIGIN = "https://yokki21.github.io"
+DAILY_LIMIT = "150"
+
+[[kv_namespaces]]
+binding = "IGN"
+id = "PEGA_AQUI_EL_ID_DEL_KV"
+
+[triggers]
+crons = ["*/5 * * * *"]
