@@ -1,12 +1,12 @@
 // Service worker: funciona sin conexión y muestra los recordatorios push. Sube VERSION al publicar cambios.
-const VERSION = 'ignacio-v5-2';
+const VERSION = 'ignacio-v5-3';
 const FILES = [
   './', './index.html', './css/app.css', './manifest.webmanifest', './firebase-config.js',
   './js/main.js', './js/core/store.js', './js/core/sync.js', './js/core/ui.js', './js/core/nav.js', './js/core/state.js',
   './js/data/foods.js', './js/data/exercises.js', './js/data/presets.js',
   './js/logic/nutrition.js', './js/logic/training.js', './js/logic/training-helpers.js', './js/logic/routines.js', './js/logic/ai.js', './js/logic/importers.js', './js/logic/reminders.js',
   './js/views/today.js', './js/views/food.js', './js/views/log.js', './js/views/train.js', './js/views/progress.js', './js/views/profile.js', './js/views/onboarding.js',
-  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+  './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
