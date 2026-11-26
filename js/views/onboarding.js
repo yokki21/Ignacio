@@ -6,6 +6,7 @@ import { INJURIES, splitsFor, recommendedSplit, SPLITS } from '../data/exercises
 import { generateRoutines } from '../logic/routines.js';
 import { esc, sheet, toast, n0, r0, r1, ring, fdate, confirmSheet } from '../core/ui.js';
 import { rerender, on } from '../core/nav.js';
+import * as sync from '../core/sync.js';
 
 const COMMON_DISLIKES = ['Brócoli', 'Coliflor', 'Pescado', 'Champiñones', 'Cebolla', 'Pimiento', 'Espinacas', 'Aguacate', 'Lentejas', 'Garbanzos', 'Atún', 'Queso', 'Tofu', 'Plátano'];
 const SUPPS = ['Creatina', 'Proteína en polvo', 'Multivitamínico', 'Omega 3', 'Cafeína', 'Vitamina D'];
@@ -195,10 +196,12 @@ export function openOnboarding() {
   const draw = () => {
     if (i === -1) {
       el.innerHTML = `<div class="ob center" style="padding-top:8vh">
-        <div style="font-size:3.4rem">🥗🏋️</div><h2 style="font-size:1.9rem;margin-top:12px">Comida y entreno,<br>en un solo sitio</h2>
+        <img src="icons/icon.svg" alt="" width="88" height="88" style="border-radius:22px;box-shadow:0 8px 24px rgba(5,150,105,.25)"><h2 style="font-size:1.9rem;margin-top:12px">Comida y entreno,<br>en un solo sitio</h2>
         <p class="lead">Unas preguntas rápidas y te preparo tus calorías, macros, menú semanal y rutinas. Lo que no sepas, sáltalo: lo puedes completar después.</p>
-        <div class="ob-nav"><button class="btn primary lg grow" id="ob-go">Empezar</button></div></div>`;
+        <div class="ob-nav" style="flex-direction:column;gap:10px"><button class="btn primary lg grow" id="ob-go" style="width:100%">Soy nuevo, empezar</button>
+        ${sync.configured() ? '<button class="btn ghost lg" id="ob-login" style="width:100%">Ya tengo cuenta · Entrar con Google</button>' : ''}</div></div>`;
       on(el, '#ob-go', 'click', () => { i = 0; draw(); });
+      on(el, '#ob-login', 'click', () => restore());
       return;
     }
     const steps = visible();
@@ -218,6 +221,25 @@ export function openOnboarding() {
       if (i < steps.length - 1) { i++; draw(); el.parentElement.scrollTop = 0; } else planScreen(el, q, () => { i = steps.length - 1; draw(); });
     });
     el.querySelectorAll('input.input').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') el.querySelector('#ob-next').click(); }));
+  };
+  const restore = async () => {
+    el.innerHTML = `<div class="ai-loading" style="padding-top:25vh"><div class="spinner"></div><h3>Recuperando tus datos…</h3><p class="muted small">Inicia sesión en la ventana de Google</p></div>`;
+    try {
+      const wait = sync.whenSynced();
+      await sync.login();
+      await wait;
+    } catch (e) {
+      if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') toast('No se pudo iniciar sesión. Revisa tu conexión.');
+      return draw();
+    }
+    if (S.profile() && store.get('onboarded') === 1) {
+      document.querySelectorAll('.sheet-wrap').forEach(w => w.remove());
+      location.hash = '#/hoy'; rerender();
+      toast(`¡Hola de nuevo${S.profile().name ? ', ' + S.profile().name : ''}! Datos recuperados`);
+    } else if (sync.currentUser()) {
+      toast('Esta cuenta aún no tiene datos. Rellena el cuestionario y se guardará en ella.');
+      i = 0; draw();
+    } else draw();
   };
   sheet('<div id="ob"></div>', {
     full: true,

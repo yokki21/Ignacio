@@ -9,6 +9,10 @@ let auth = null, db = null, user = null;
 const pending = new Map();
 let timer = null;
 const statusListeners = new Set();
+let waiters = [];
+// Espera a que termine la próxima sincronización completa (tras iniciar sesión)
+export function whenSynced(ms = 20000) { return new Promise(res => { waiters.push(res); setTimeout(() => res(false), ms); }); }
+function wake(ok) { const w = waiters; waiters = []; w.forEach(f => f(ok)); }
 let status = 'local'; // local | conectando | sincronizado | pendiente | error
 
 export const configured = () => !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PEGA'));
@@ -81,7 +85,8 @@ async function fullSync() {
       if (!r || r.t < rec.t) pending.set(k, rec);
     }
     await flush();
-  } catch (e) { console.error(e); setStatus('error'); }
+    wake(true);
+  } catch (e) { console.error(e); setStatus('error'); wake(false); }
 }
 
 function queuePush(key, rec) {

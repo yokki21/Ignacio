@@ -22,6 +22,7 @@ function render() {
     if (!document.querySelector('#ob')) openOnboarding();
     return;
   }
+  document.getElementById('ob')?.closest('.sheet-wrap')?.remove(); // datos recuperados de la cuenta
   document.getElementById('tabbar').classList.remove('hidden');
   const [rawRoute, ...params] = (location.hash.replace(/^#\/?/, '') || 'hoy').split('/');
   const [route, query] = rawRoute.split('?');
