@@ -245,7 +245,7 @@ export function openOnboarding() {
     full: true,
     onMount: (s) => {
       s.parentElement.querySelector('.sheet-bg').replaceWith(Object.assign(document.createElement('div'), { className: 'sheet-bg' }));
-      s.style.height = '100vh'; s.style.maxHeight = '100vh'; s.style.borderRadius = '0';
+      s.classList.add('ob-full');
       el = s.querySelector('#ob'); draw();
     },
   });

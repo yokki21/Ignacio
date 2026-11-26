@@ -334,3 +334,25 @@ details summary { cursor: pointer; }
 .chip-next { display: inline-block; font-size: .72rem; font-weight: 750; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 10px; margin-top: 4px; }
 .card.row > .grow, a.card.row > .grow { display: flex; flex-direction: column; }
 .card.row small { font-size: .8rem; }
+
+/* ---- Pantallas reales: barra del navegador, notch, bordes redondeados y teclado ---- */
+html, body { overflow-x: hidden; }
+main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.tabbar { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.toast { bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 84px); }
+@supports (height: 100dvh) {
+  .sheet { max-height: 90dvh; }
+  .sheet.full { height: 94dvh; max-height: 94dvh; }
+  .scan-box { max-height: 52dvh; }
+}
+.sheet.ob-full { height: 100vh; max-height: 100vh; border-radius: 0; padding-top: calc(10px + env(safe-area-inset-top));
+  padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+@supports (height: 100dvh) { .sheet.ob-full { height: 100dvh; max-height: 100dvh; } }
+@media (max-width: 370px) {
+  main { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --nav: 56px; }
+  .sheet:not(.ob-full), .sheet.full:not(.ob-full) { max-height: 96dvh; }
+}
+.hx-th > span { white-space: nowrap; overflow: hidden; }

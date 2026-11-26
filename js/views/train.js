@@ -184,7 +184,7 @@ function blockHtml(b, bi, workouts, target) {
     <input class="hx-note" data-note="${bi}" value="${esc(b.note)}" placeholder="Añadir notas aquí…">
     <button class="hx-rest" data-rest="${bi}">⏱ Descanso: ${fmtRest(b.rest)}</button>
     ${hist.length ? `<p class="hx-sug sug-${sug.type || 'new'}">💡 ${esc(sug.text)}</p>` : `<p class="hx-sug">💡 ${ex.repMin}-${ex.repMax} reps dejando ${target} en recámara</p>`}
-    <div class="hx-row hx-th"><span>SERIE</span><span><span class="l">ANTERIOR</span><span class="s">ANT.</span></span><span>KG</span><span>REPS</span><span>RIR</span><span>✓</span></div>
+    <div class="hx-row hx-th"><span><span class="l">SERIE</span><span class="s">#</span></span><span><span class="l">ANTERIOR</span><span class="s">ANT.</span></span><span>KG</span><span>REPS</span><span>RIR</span><span>✓</span></div>
     ${b.sets.map((st, si) => {
       const t = SET_TYPES[st.type] || SET_TYPES.n;
       const label = t.s || String(++n);
@@ -534,7 +534,7 @@ function viewRoutineEditor(root, id) {
         <div class="hx-head"><span class="hx-name">${esc(exercise(it.ex).name)}</span><button class="icon-btn" data-m="${i}">⋯</button></div>
         <input class="hx-note" data-note="${i}" value="${esc(it.note)}" placeholder="Notas de la rutina…">
         <button class="hx-rest" data-rest="${i}">⏱ Descanso: ${fmtRest(it.rest ?? exercise(it.ex).rest)}</button>
-        <div class="hx-row hx-th rt"><span>SERIE</span><span>KG</span><span>REPS</span><span></span></div>
+        <div class="hx-row hx-th rt"><span><span class="l">SERIE</span><span class="s">#</span></span><span>KG</span><span>REPS</span><span></span></div>
         ${it.sets.map((st, si) => `<div class="hx-row rt"><button class="setno ${SET_TYPES[st.type]?.c || ''}" data-type="${i}|${si}">${SET_TYPES[st.type]?.s || si + 1}</button>
           <input class="hx-in" type="number" inputmode="decimal" data-sf="w" data-k="${i}|${si}" value="${st.w ?? ''}" placeholder="kg">
           <input class="hx-in" type="number" inputmode="numeric" data-sf="r" data-k="${i}|${si}" value="${st.r ?? ''}" placeholder="${exercise(it.ex).repMin}-${exercise(it.ex).repMax}">
